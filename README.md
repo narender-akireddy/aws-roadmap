@@ -1,0 +1,65 @@
+# AWS roadmap
+
+Working through AWS service by service, in the order a software engineer
+actually meets them: foundations first (identity, network, compute,
+storage), then the build services (serverless, databases, queues), then
+the production layer (containers, CI/CD, Terraform, cost).
+
+One service a day. Each day is a short lesson, a small working build,
+tests, and a push. The builds run locally against
+[moto](https://github.com/getmoto/moto), which fakes the AWS APIs, so
+everything here is testable without an AWS account. Where a build is
+Terraform, it uses mocked providers the same way my
+[aws-ai-infrastructure-terraform](https://github.com/narendarcareer-netizen/aws-ai-infrastructure-terraform)
+project does. Nothing here has run against a real AWS account yet -
+each folder says what to run if you want to try it for real, and the
+free tier covers most of it.
+
+Some of this overlaps with work I have already done. The Terraform
+project above already builds a VPC, EKS, IAM roles for service
+accounts, ECR, and an S3 model bucket, so those days here go deeper
+instead of starting from zero. The checklist marks where I am starting
+from.
+
+## Foundations
+
+- [x] **IAM** - users, groups, policies, roles, and how allow/deny
+      actually gets decided. Started with IRSA roles in the Terraform
+      project; day 1 here is the evaluation logic underneath.
+      (`foundations/01-iam`)
+- [ ] **VPC** - subnets, route tables, NAT, endpoints. Covered in the
+      Terraform project; this pass adds endpoints and peering.
+- [ ] **EC2** - instances, launch templates, user data. New for me.
+- [ ] **S3** - buckets, versioning, lifecycle, presigned URLs.
+      Lifecycle rules already in the Terraform project.
+- [ ] **Route 53** - hosted zones, records, health checks. New.
+
+## Build
+
+- [ ] **Lambda** - functions, layers, triggers, cold starts.
+- [ ] **API Gateway** - REST APIs in front of Lambda.
+- [ ] **RDS** - managed Postgres, snapshots, parameter groups.
+- [ ] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
+- [ ] **SQS** - queues, visibility timeout, DLQs.
+- [ ] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
+      another project; this is the native equivalent.
+
+## Production
+
+- [ ] **Docker** - images and registries. Dockerfiles exist in my
+      other projects; the builds run in CI, not on my machine.
+- [ ] **ECS / EKS** - EKS is in the Terraform project. ECS is new.
+- [ ] **CI/CD** - GitHub Actions pipelines. Already running on every
+      repo I have; this pass is about deploy strategies.
+- [ ] **Terraform** - the whole AWS project above. This pass is
+      modules, state, and workspaces in more depth.
+- [ ] **Cost Optimization** - budgets, tagging, right-sizing, SPOT.
+
+## Log
+
+**2026-12-21 - IAM.** Built a small lab that creates a user, a group,
+three policies, and an IRSA-style role in moto, then evaluates
+requests against the policies with the real IAM rules: explicit deny
+beats allow, no match means implicit deny. 8 tests. The interesting
+bit was making DeleteObject match an Allow (`s3:*`) and a Deny at the
+same time, to prove the Deny wins regardless of policy order.
