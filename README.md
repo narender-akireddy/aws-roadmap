@@ -27,8 +27,9 @@ from.
       actually gets decided. Started with IRSA roles in the Terraform
       project; day 1 here is the evaluation logic underneath.
       (`foundations/01-iam`)
-- [ ] **VPC** - subnets, route tables, NAT, endpoints. Covered in the
-      Terraform project; this pass adds endpoints and peering.
+- [x] **VPC** - subnets, route tables, NAT, endpoints. Covered in the
+      Terraform project; this pass adds an S3 gateway endpoint and
+      VPC peering. (`foundations/02-vpc`)
 - [ ] **EC2** - instances, launch templates, user data. New for me.
 - [ ] **S3** - buckets, versioning, lifecycle, presigned URLs.
       Lifecycle rules already in the Terraform project.
@@ -63,3 +64,11 @@ requests against the policies with the real IAM rules: explicit deny
 beats allow, no match means implicit deny. 8 tests. The interesting
 bit was making DeleteObject match an Allow (`s3:*`) and a Deny at the
 same time, to prove the Deny wins regardless of policy order.
+
+**2026-12-22 - VPC.** I already run a VPC in the Terraform project, so
+this pass added the two pieces it is missing: an S3 gateway endpoint
+(so private-subnet model downloads skip the NAT gateway and its per-GB
+charge) and a peering connection to a second VPC. 10 tests on the
+route resolution underneath - longest prefix wins, a subnet is only
+"private" because its table has no IGW route, and peering refuses
+overlapping CIDRs.
