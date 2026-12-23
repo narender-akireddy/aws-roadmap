@@ -30,7 +30,9 @@ from.
 - [x] **VPC** - subnets, route tables, NAT, endpoints. Covered in the
       Terraform project; this pass adds an S3 gateway endpoint and
       VPC peering. (`foundations/02-vpc`)
-- [ ] **EC2** - instances, launch templates, user data. New for me.
+- [x] **EC2** - instances, launch templates, user data. Met it as EKS
+      nodes before; this pass runs one directly and owns the recipe.
+      (`foundations/03-ec2`)
 - [ ] **S3** - buckets, versioning, lifecycle, presigned URLs.
       Lifecycle rules already in the Terraform project.
 - [ ] **Route 53** - hosted zones, records, health checks. New.
@@ -72,3 +74,12 @@ charge) and a peering connection to a second VPC. 10 tests on the
 route resolution underneath - longest prefix wins, a subnet is only
 "private" because its table has no IGW route, and peering refuses
 overlapping CIDRs.
+
+**2026-12-23 - EC2.** Launch template as a versioned recipe: v1 a
+t3.micro with a user data script that installs Java 17, v2 a t3.small
+made the default, instance launched from v2. Security group opens SSH
+only to my IP and the app port only inside the VPC, and the template
+requires IMDSv2. The lesson that stuck is stop vs terminate - stop
+keeps the disk and private IP but the public IP comes back different,
+terminate takes the root volume with it, and a separate data volume
+survives. 11 tests.
