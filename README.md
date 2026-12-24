@@ -33,8 +33,10 @@ from.
 - [x] **EC2** - instances, launch templates, user data. Met it as EKS
       nodes before; this pass runs one directly and owns the recipe.
       (`foundations/03-ec2`)
-- [ ] **S3** - buckets, versioning, lifecycle, presigned URLs.
-      Lifecycle rules already in the Terraform project.
+- [x] **S3** - buckets, versioning, lifecycle, presigned URLs.
+      Lifecycle rules already in the Terraform project; this pass
+      watches versioning and delete markers up close.
+      (`foundations/04-s3`)
 - [ ] **Route 53** - hosted zones, records, health checks. New.
 
 ## Build
@@ -83,3 +85,14 @@ requires IMDSv2. The lesson that stuck is stop vs terminate - stop
 keeps the disk and private IP but the public IP comes back different,
 terminate takes the root volume with it, and a separate data volume
 survives. 11 tests.
+
+**2026-12-24 - S3.** My Terraform project already has the bucket
+and lifecycle rules, so this pass watched versioning do its thing:
+overwrite a model file and the old version stays underneath, delete
+it and only a delete marker lands - GET says NoSuchKey while both
+versions sit there billing, and removing the marker restores it.
+Bucket gets all four Block Public Access switches, default
+encryption, a TLS-only policy, logs tiering Standard -> IA ->
+Glacier -> expired over a year, noncurrent versions expiring after
+30 days so versioning does not bill forever, and a 15-minute
+presigned URL instead of a public bucket. 11 tests.
