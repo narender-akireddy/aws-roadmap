@@ -10,7 +10,7 @@ tests, and a push. The builds run locally against
 [moto](https://github.com/getmoto/moto), which fakes the AWS APIs, so
 everything here is testable without an AWS account. Where a build is
 Terraform, it uses mocked providers the same way my
-[aws-ai-infrastructure-terraform](https://github.com/narendarcareer-netizen/aws-ai-infrastructure-terraform)
+[aws-ai-infrastructure-terraform](https://github.com/narender-akireddy/aws-ai-infrastructure-terraform)
 project does. Nothing here has run against a real AWS account yet -
 each folder says what to run if you want to try it for real, and the
 free tier covers most of it.
@@ -37,7 +37,9 @@ from.
       Lifecycle rules already in the Terraform project; this pass
       watches versioning and delete markers up close.
       (`foundations/04-s3`)
-- [ ] **Route 53** - hosted zones, records, health checks. New.
+- [x] **Route 53** - hosted zones, records, health checks. New;
+      this pass is weighted canaries, failover, and why a record
+      change is not a cutover. (`foundations/05-route53`)
 
 ## Build
 
@@ -96,3 +98,14 @@ encryption, a TLS-only policy, logs tiering Standard -> IA ->
 Glacier -> expired over a year, noncurrent versions expiring after
 30 days so versioning does not bill forever, and a 15-minute
 presigned URL instead of a public bucket. 11 tests.
+
+**2026-12-25 - Route 53.** First service here with no prior
+footprint in my other projects. Public zone with an alias at the
+apex (no CNAME allowed up there - it already holds NS and SOA),
+api split blue/green 90/10 then shifted to 50/50, app on failover
+with an HTTPS health check on the primary, www as a plain CNAME,
+and a private zone tied to a VPC so db.internal only resolves
+inside the network. The lesson that stuck: changing a record is
+not a cutover - resolvers serve the cached answer until the TTL
+expires, so TTL 60 on anything I might fail over, and lower the
+TTL a day before a planned migration. 13 tests.
