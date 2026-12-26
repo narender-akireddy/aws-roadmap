@@ -43,7 +43,9 @@ from.
 
 ## Build
 
-- [ ] **Lambda** - functions, layers, triggers, cold starts.
+- [x] **Lambda** - functions, layers, triggers, cold starts. New;
+      this pass is execution-environment reuse, a canary alias,
+      and a reserved-concurrency cap. (`build/06-lambda`)
 - [ ] **API Gateway** - REST APIs in front of Lambda.
 - [ ] **RDS** - managed Postgres, snapshots, parameter groups.
 - [ ] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
@@ -109,3 +111,16 @@ inside the network. The lesson that stuck: changing a record is
 not a cutover - resolvers serve the cached answer until the TTL
 expires, so TTL 60 on anything I might fail over, and lower the
 TTL a day before a planned migration. 13 tests.
+
+**2026-12-26 - Lambda.** Build phase starts. A thumbnailer function
+with a scoped execution role, an imaging layer, two published
+versions behind a `live` alias canarying 10% to v2, reserved
+concurrency capped at 5 so a burst cannot scale into a small
+database, and both trigger shapes: S3 pushing on upload (resource
+policy scoped to the bucket) and SQS polled in batches of 5. The
+handler keeps a module-level cache so the tests can watch cold
+start turn warm - reuse is a bonus, never a promise, so anything
+that matters stays out of globals. moto needs Docker to actually
+invoke, which this machine does not have, so the handler runs
+directly in Python and everything around it goes through the API.
+12 tests.
