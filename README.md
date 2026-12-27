@@ -46,7 +46,10 @@ from.
 - [x] **Lambda** - functions, layers, triggers, cold starts. New;
       this pass is execution-environment reuse, a canary alias,
       and a reserved-concurrency cap. (`build/06-lambda`)
-- [ ] **API Gateway** - REST APIs in front of Lambda.
+- [x] **API Gateway** - REST APIs in front of Lambda. New; this
+      pass is proxy integration, a usage-plan throttle, and why
+      errors at the door leave the function logs empty.
+      (`build/07-api-gateway`)
 - [ ] **RDS** - managed Postgres, snapshots, parameter groups.
 - [ ] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
 - [ ] **SQS** - queues, visibility timeout, DLQs.
@@ -123,4 +126,18 @@ start turn warm - reuse is a bonus, never a promise, so anything
 that matters stays out of globals. moto needs Docker to actually
 invoke, which this machine does not have, so the handler runs
 directly in Python and everything around it goes through the API.
+12 tests.
+
+**2026-12-27 - API Gateway.** The front door for yesterday's
+Lambda: a regional REST API with /items and /items/{id} on proxy
+integration, a resource policy scoped to this API's prod stage, a
+stage throttle, and an API key on a usage plan (10 req/s, burst
+20, 10k/month). The helpers pin what the config implies - exact
+segments beat parameters, parameters beat the greedy catch-all, a
+verb with no route does not fall through, and the throttle is a
+token bucket that absorbs a spike then refuses sustained
+over-rate traffic. The lesson that stuck: errors at the door
+(403, 429) happen before the function runs, so empty Lambda logs
+plus a client error means look at the gateway. Needed the
+moto[apigateway] extra, which plain moto does not pull in.
 12 tests.
