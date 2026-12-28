@@ -50,7 +50,9 @@ from.
       pass is proxy integration, a usage-plan throttle, and why
       errors at the door leave the function logs empty.
       (`build/07-api-gateway`)
-- [ ] **RDS** - managed Postgres, snapshots, parameter groups.
+- [x] **RDS** - managed Postgres, snapshots, parameter groups. New;
+      this pass is Multi-AZ vs read replicas, connection budgets,
+      and point-in-time restore. (`build/08-rds`)
 - [ ] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
 - [ ] **SQS** - queues, visibility timeout, DLQs.
 - [ ] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
@@ -141,3 +143,17 @@ over-rate traffic. The lesson that stuck: errors at the door
 plus a client error means look at the gateway. Needed the
 moto[apigateway] extra, which plain moto does not pull in.
 12 tests.
+
+**2026-12-28 - RDS.** Managed Postgres in private subnets across
+two AZs, reachable only from the app tier's security group, with
+Multi-AZ, 7 days of automated backups, storage autoscaling to a
+100 GB ceiling, and a parameter group logging queries over 500ms.
+The lesson that stuck: Multi-AZ and read replicas both keep a
+second copy and buy different things - the standby takes over
+automatically but serves no reads, the replica serves reads but
+lags and promotes only by hand. Also pinned the connection math:
+max_connections scales with RAM (about 225 on a db.t3.small), so
+12 app pods with a pool of 20 overrun it, and yesterday's Lambda
+burst of 200 would leave 22 to spare. Manual snapshot restored
+to a new instance, because restore never rewinds in place.
+14 tests.
