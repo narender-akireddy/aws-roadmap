@@ -53,7 +53,9 @@ from.
 - [x] **RDS** - managed Postgres, snapshots, parameter groups. New;
       this pass is Multi-AZ vs read replicas, connection budgets,
       and point-in-time restore. (`build/08-rds`)
-- [ ] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
+- [x] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
+      New; this pass is single-table design, an overloaded GSI,
+      and hot partitions. (`build/09-dynamodb`)
 - [ ] **SQS** - queues, visibility timeout, DLQs.
 - [ ] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
       another project; this is the native equivalent.
@@ -157,3 +159,20 @@ max_connections scales with RAM (about 225 on a db.t3.small), so
 burst of 200 would leave 22 to spare. Manual snapshot restored
 to a new instance, because restore never rewinds in place.
 14 tests.
+
+**2026-12-29 - DynamoDB.** The flip from yesterday's RDS: no JOIN,
+so the table is designed backwards from the questions. One table
+holds profiles, orders, sessions and inventory under key prefixes
+(`USER#1001`, `ORDER#2026-12-01#9001`), so user-plus-orders is one
+Query, and one GSI is overloaded for both email lookup and
+orders-by-status while sessions stay out of the index entirely.
+Streams, TTL on sessions, point-in-time recovery, conditional
+writes for optimistic locking, and a transaction that places an
+order and decrements stock atomically - or neither. A second
+provisioned table with autoscaling sits next to the on-demand one
+so the billing bet is concrete: steady traffic is cheaper
+provisioned, spiky traffic is cheaper on-demand. The lesson that
+stuck: the partition key is the scaling decision - send 40% of
+5,000 write units to one key value and it throttles against the
+~1,000-unit per-partition ceiling while the table looks idle.
+16 tests.
