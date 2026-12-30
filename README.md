@@ -56,7 +56,10 @@ from.
 - [x] **DynamoDB** - tables, keys, GSIs, on-demand vs provisioned.
       New; this pass is single-table design, an overloaded GSI,
       and hot partitions. (`build/09-dynamodb`)
-- [ ] **SQS** - queues, visibility timeout, DLQs.
+- [x] **SQS** - queues, visibility timeout, DLQs. Met it as a
+      Lambda trigger on day 6; this pass is the queue itself -
+      redelivery, a poison message into the DLQ, and a FIFO queue
+      for payments. (`build/10-sqs`)
 - [ ] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
       another project; this is the native equivalent.
 
@@ -176,3 +179,18 @@ stuck: the partition key is the scaling decision - send 40% of
 5,000 write units to one key value and it throttles against the
 ~1,000-unit per-partition ceiling while the table looks idle.
 16 tests.
+
+**2026-12-30 - SQS.** An orders queue with a dead-letter queue
+behind it and a FIFO payments queue beside it. Visibility timeout
+180s (6x day 6's 30s Lambda), 20s long polling, redrive after 3
+receives, DLQ retention 14 days against the main queue's 4. The
+tests watch a message get hidden, redelivered with its receive
+count bumped, then deleted; a poison message received three times
+and moved to the DLQ instead of a fourth delivery; a retried FIFO
+send dropped by its deduplication ID; ordering kept inside one
+message group while another group runs in parallel. The lesson
+that stuck: receiving does not delete, it hides - so delivery is
+at-least-once, duplicates are normal, and the consumer has to be
+idempotent. Also, maxReceiveCount counts receives, not failures,
+so the DLQ holds "messages nobody managed to delete", which is a
+debugging step rather than a verdict. 15 tests.
