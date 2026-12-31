@@ -60,8 +60,10 @@ from.
       Lambda trigger on day 6; this pass is the queue itself -
       redelivery, a poison message into the DLQ, and a FIFO queue
       for payments. (`build/10-sqs`)
-- [ ] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
-      another project; this is the native equivalent.
+- [x] **CloudWatch** - logs, metrics, alarms. I run Prometheus in
+      another project; this pass is where the native equivalent
+      differs - alarm state machines, missing data, and
+      cardinality with a price tag. (`build/11-cloudwatch`)
 
 ## Production
 
@@ -194,3 +196,19 @@ at-least-once, duplicates are normal, and the consumer has to be
 idempotent. Also, maxReceiveCount counts receives, not failures,
 so the DLQ holds "messages nobody managed to delete", which is a
 debugging step rather than a verdict. 15 tests.
+
+**2026-12-31 - CloudWatch.** Monitoring for the last few days'
+pieces: the thumbnailer Lambda's log group with 30-day retention
+instead of never-expire, a metric filter turning ERROR lines into
+a metric that publishes real zeros in quiet minutes, a custom
+OrdersPlaced counter, and two alarms to SNS - Lambda errors at
+2-of-3 minutes so one spike does not page, day 10's DLQ at 1-of-1
+because a poison message is not a spike. The lesson that stuck,
+coming from Prometheus: an alarm is a state machine over the last
+N datapoints, missing data is a setting you choose (breaching
+pages you for silence, the default may never fire), and every
+dimension combination is a separate metric at $0.30/month - 20
+endpoints by 5 status classes is $30, add a user ID and it is a
+six-figure bill. Moto does not evaluate alarms or implement
+composite alarms and metric math, so that logic lives in tested
+pure functions. 15 tests.
