@@ -1,0 +1,2 @@
+# The app is stdlib-only today. The file exists so the Dockerfile's
+# dependency layer has something stable to cache; real deps land here.

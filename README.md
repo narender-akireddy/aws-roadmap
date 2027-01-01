@@ -67,8 +67,10 @@ from.
 
 ## Production
 
-- [ ] **Docker** - images and registries. Dockerfiles exist in my
-      other projects; the builds run in CI, not on my machine.
+- [x] **Docker** - images and registries. Dockerfiles exist in my
+      other projects and ECR is in the Terraform one; this pass is
+      the layer cache, multi-stage builds, and tag/lifecycle rules
+      set on purpose. (`production/12-docker`)
 - [ ] **ECS / EKS** - EKS is in the Terraform project. ECS is new.
 - [ ] **CI/CD** - GitHub Actions pipelines. Already running on every
       repo I have; this pass is about deploy strategies.
@@ -212,3 +214,20 @@ endpoints by 5 status classes is $30, add a user ID and it is a
 six-figure bill. Moto does not evaluate alarms or implement
 composite alarms and metric math, so that logic lives in tested
 pure functions. 15 tests.
+
+**2027-01-01 - Docker.** Production phase starts. A real
+multi-stage Dockerfile for a tiny orders API (deps layer before
+source, non-root user, exec-form CMD so SIGTERM lands, pinned
+python:3.12.7-slim), a .dockerignore, and the ECR repository it
+would push to: immutable tags, scan-on-push, lifecycle policy
+expiring untagged images after 7 days and keeping the last 10
+prod images. The lesson that stuck: an image is a stack of
+layers and each layer's cache key includes everything before it,
+so instruction order is build time - COPY . . before the
+dependency install reruns the install on every code edit.
+Multi-stage is the same fact for size: only the final stage
+ships (205 MB runtime vs 855 MB single-stage in the test
+numbers), and deleting a file in a later layer never shrinks
+the layer that added it. No Docker daemon on this machine, so
+the Dockerfile is audited statically by tests and the image was
+never built here. 13 tests.
