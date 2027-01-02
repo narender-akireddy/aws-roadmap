@@ -71,7 +71,10 @@ from.
       other projects and ECR is in the Terraform one; this pass is
       the layer cache, multi-stage builds, and tag/lifecycle rules
       set on purpose. (`production/12-docker`)
-- [ ] **ECS / EKS** - EKS is in the Terraform project. ECS is new.
+- [x] **ECS / EKS** - EKS is in the Terraform project; this pass
+      builds the orders API on ECS/Fargate and translates back -
+      task definition as pod spec, service as Deployment, task
+      role as IRSA. (`production/13-ecs-eks`)
 - [ ] **CI/CD** - GitHub Actions pipelines. Already running on every
       repo I have; this pass is about deploy strategies.
 - [ ] **Terraform** - the whole AWS project above. This pass is
@@ -231,3 +234,18 @@ numbers), and deleting a file in a later layer never shrinks
 the layer that added it. No Docker daemon on this machine, so
 the Dockerfile is audited statically by tests and the image was
 never built here. 13 tests.
+
+**2027-01-02 - ECS / EKS.** EKS I already run in the Terraform
+project, so this pass built the orders API on ECS/Fargate and
+translated back: task definition as pod spec (immutable, v1 0.5
+vCPU/1 GB rolled to a v2 at double size), service as Deployment
+(3 tasks, circuit breaker set to roll back a bad revision, scaled
+to 6), task role as the IRSA equivalent and execution role as the
+one that pulls the image and writes logs. The lessons that stuck:
+Fargate sizes are a menu and it bills the reservation, not the
+usage ($18.02/month for that first task size, used or not);
+deployment percentages round asymmetrically, so a single-task
+service at min 100 / max 100 can never deploy; and the ECS control
+plane is free where EKS charges $73/month before a pod runs.
+Moto does not schedule tasks or run the circuit breaker, so those
+rules live in tested pure functions. 14 tests.

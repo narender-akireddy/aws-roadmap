@@ -13,6 +13,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deps
-        run: pip install -r foundations/01-iam/requirements.txt -r foundations/02-vpc/requirements.txt -r foundations/03-ec2/requirements.txt -r foundations/04-s3/requirements.txt -r foundations/05-route53/requirements.txt -r build/06-lambda/requirements.txt -r build/07-api-gateway/requirements.txt -r build/08-rds/requirements.txt -r build/09-dynamodb/requirements.txt -r build/10-sqs/requirements.txt -r build/11-cloudwatch/requirements.txt -r production/12-docker/requirements.txt
+        run: pip install -r foundations/01-iam/requirements.txt -r foundations/02-vpc/requirements.txt -r foundations/03-ec2/requirements.txt -r foundations/04-s3/requirements.txt -r foundations/05-route53/requirements.txt -r build/06-lambda/requirements.txt -r build/07-api-gateway/requirements.txt -r build/08-rds/requirements.txt -r build/09-dynamodb/requirements.txt -r build/10-sqs/requirements.txt -r build/11-cloudwatch/requirements.txt -r production/12-docker/requirements.txt -r production/13-ecs-eks/requirements.txt
       - name: Run tests
         run: pytest -q
